@@ -1,0 +1,78 @@
+# Testa os domínios de fora do servidor a cada 5 min e avisa no Telegram quando um endereço falha em 2 rodadas
+# seguidas e quando volta. Sem os secrets TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID, cada rodada só deixa um aviso
+# no log e termina (nada muda no estado).
+name: Dominios vistos de fora
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write    # apagar os estados velhos (cache)
+  contents: write   # commit vazio mensal: o GitHub desliga o cron de repo público sem atividade por 60 dias
+
+concurrency:
+  group: monitor-externo
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir os secrets
+        id: secrets
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::faltam os secrets TELEGRAM_BOT_TOKEN e/ou TELEGRAM_CHAT_ID: rodada ignorada (Settings > Secrets and variables > Actions)"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ok == '1'
+
+      # Estado da rodada anterior (falhas seguidas e quem já foi avisado): o cache mais novo com "estado-"
+      - uses: actions/cache/restore@v4
+        if: steps.secrets.outputs.ok == '1'
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}
+          restore-keys: estado-
+
+      - name: Testar os dominios
+        if: steps.secrets.outputs.ok == '1'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: bash verificar.sh dominios.yml estado/estado.txt
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.secrets.outputs.ok == '1'
+        with:
+          path: estado
+          key: estado-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Apagar estados antigos (fica so os 5 mais novos)
+        if: always() && steps.secrets.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list --key estado- --sort created_at --order desc --limit 100 --json id -q '.[5:][].id' \
+            | xargs -r -n1 gh cache delete || true
+
+      - name: Manter o agendamento ligado (commit vazio a cada 30 dias)
+        if: steps.secrets.outputs.ok == '1'
+        run: |
+          ultimo=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - ultimo )) -gt $(( 30 * 86400 )) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -qm "mantem o agendamento ligado"
+            git push -q
+          fi

@@ -1,0 +1,104 @@
+# Endereços testados a cada 5 min pelo workflow "Dominios vistos de fora".
+# Um alvo por bloco, com os rótulos projeto e servico. APIs pelo /health (o do Tarefas é /api/saude).
+# Mesma lista do monitoramento interno: ao mudar lá, mude aqui também (e vice-versa).
+# ---------- InsiderHOF ----------
+- targets: ['https://insiderhof.com.br']
+  labels: {projeto: insiderhof, servico: mkt}
+- targets: ['https://app.insiderhof.com.br']
+  labels: {projeto: insiderhof, servico: app}
+- targets: ['https://adm.insiderhof.com.br']
+  labels: {projeto: insiderhof, servico: adm}
+- targets: ['https://superadm.insiderhof.com.br']
+  labels: {projeto: insiderhof, servico: superadm}
+- targets: ['https://api.insiderhof.com.br/health']
+  labels: {projeto: insiderhof, servico: api}
+
+# ---------- eVidro (vidros) ----------
+- targets: ['https://evidro.com.br']
+  labels: {projeto: vidros, servico: mkt}
+- targets: ['https://app.evidro.com.br']
+  labels: {projeto: vidros, servico: app}
+- targets: ['https://adm.evidro.com.br']
+  labels: {projeto: vidros, servico: adm}
+- targets: ['https://parceiros.evidro.com.br']
+  labels: {projeto: vidros, servico: parceiros}
+- targets: ['https://api.evidro.com.br/health']
+  labels: {projeto: vidros, servico: api}
+
+# ---------- Mayara ----------
+- targets: ['https://mayarahopp.com.br']
+  labels: {projeto: mayara, servico: app}
+- targets: ['https://adm.mayarahopp.com.br']
+  labels: {projeto: mayara, servico: adm}
+- targets: ['https://api.mayarahopp.com.br/health']
+  labels: {projeto: mayara, servico: api}
+
+# ---------- carlosdj ----------
+- targets: ['https://carlosdj.com.br']
+  labels: {projeto: carlosdj, servico: app}
+- targets: ['https://adm.carlosdj.com.br']
+  labels: {projeto: carlosdj, servico: adm}
+- targets: ['https://api.carlosdj.com.br/health']
+  labels: {projeto: carlosdj, servico: api}
+
+# ---------- Tarefas ----------
+- targets: ['https://tarefas.carlosdj.com.br']
+  labels: {projeto: tarefas, servico: web}
+- targets: ['https://tarefas.carlosdj.com.br/api/saude']
+  labels: {projeto: tarefas, servico: api}
+
+# ---------- 7ipb ----------
+- targets: ['https://7ipb.com.br']
+  labels: {projeto: 7ipb, servico: site-antigo}
+- targets: ['https://novo.7ipb.com.br']
+  labels: {projeto: 7ipb, servico: app}
+- targets: ['https://adm.7ipb.com.br']
+  labels: {projeto: 7ipb, servico: adm}
+- targets: ['https://api.7ipb.com.br/health']
+  labels: {projeto: 7ipb, servico: api}
+
+# ---------- Obra Raiz ----------
+- targets: ['https://obraraiz.com']
+  labels: {projeto: obraraiz, servico: mkt}
+- targets: ['https://app.obraraiz.com']
+  labels: {projeto: obraraiz, servico: app}
+- targets: ['https://adm.obraraiz.com']
+  labels: {projeto: obraraiz, servico: adm}
+- targets: ['https://api.obraraiz.com/health']
+  labels: {projeto: obraraiz, servico: api}
+
+# ---------- Salve Mais Um ----------
+- targets: ['https://salvemaisum.com.br']
+  labels: {projeto: salvemaisum, servico: app}
+- targets: ['https://adm.salvemaisum.com.br']
+  labels: {projeto: salvemaisum, servico: adm}
+- targets: ['https://api.salvemaisum.com.br/health']
+  labels: {projeto: salvemaisum, servico: api}
+
+# ---------- Mil Formas ----------
+- targets: ['https://milformas.com.br']
+  labels: {projeto: milformas, servico: site-antigo}
+- targets: ['https://novo.milformas.com.br']
+  labels: {projeto: milformas, servico: app}
+- targets: ['https://adm.milformas.com.br']
+  labels: {projeto: milformas, servico: adm}
+- targets: ['https://api.milformas.com.br/health']
+  labels: {projeto: milformas, servico: api}
+
+# ---------- Leilão ----------
+- targets: ['https://leilao.carlosdj.com.br']
+  labels: {projeto: leilao, servico: app}
+
+# ---------- Pode Serra ----------
+- targets: ['https://apppodeserra.carlosdj.com.br']
+  labels: {projeto: podeserra, servico: app}
+- targets: ['https://admpodeserra.carlosdj.com.br']
+  labels: {projeto: podeserra, servico: adm}
+- targets: ['https://apipodeserra.carlosdj.com.br/health']
+  labels: {projeto: podeserra, servico: api}
+- targets: ['https://mktpodeserra.carlosdj.com.br']
+  labels: {projeto: podeserra, servico: mkt}
+
+# ---------- Urus ----------
+- targets: ['https://urus.carlosdj.com.br']
+  labels: {projeto: urus, servico: site}
