@@ -1,0 +1,76 @@
+# Testes de fluxo de fora do servidor a cada 15 min (login de aluno e aula, checkout, orçamento e PDF do eVidro,
+# tela Hoje do Tarefas), com contas de TESTE. Avisa no Telegram quando um fluxo falha em 2 rodadas seguidas e
+# quando volta, igual ao "Dominios vistos de fora". Cada fluxo sem os seus secrets é pulado (ver README).
+# A cada 15 min (e não 5): cada rodada faz logins de verdade e, uma vez por hora, um orçamento novo de teste.
+name: Fluxos vistos de fora
+
+on:
+  schedule:
+    - cron: '2-59/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write    # apagar os estados velhos (cache)
+  contents: read
+
+concurrency:
+  group: monitor-externo-fluxos
+  cancel-in-progress: false
+
+jobs:
+  fluxos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Conferir os secrets do Telegram
+        id: secrets
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::faltam os secrets TELEGRAM_BOT_TOKEN e/ou TELEGRAM_CHAT_ID: rodada ignorada (Settings > Secrets and variables > Actions)"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ok == '1'
+
+      # Estado da rodada anterior (falhas seguidas e quem já foi avisado), separado do dos domínios
+      - uses: actions/cache/restore@v4
+        if: steps.secrets.outputs.ok == '1'
+        with:
+          path: estado-fluxos
+          key: fluxos-${{ github.run_id }}
+          restore-keys: fluxos-
+
+      - name: Testar os fluxos
+        if: steps.secrets.outputs.ok == '1'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INSIDERHOF_ALUNO_EMAIL: ${{ secrets.INSIDERHOF_ALUNO_EMAIL }}
+          INSIDERHOF_ALUNO_SENHA: ${{ secrets.INSIDERHOF_ALUNO_SENHA }}
+          INSIDERHOF_AULA_MODULO: ${{ secrets.INSIDERHOF_AULA_MODULO }}
+          INSIDERHOF_CHECKOUT_URL: ${{ secrets.INSIDERHOF_CHECKOUT_URL }}
+          EVIDRO_EMAIL: ${{ secrets.EVIDRO_EMAIL }}
+          EVIDRO_SENHA: ${{ secrets.EVIDRO_SENHA }}
+          EVIDRO_ORCAMENTO_MODELO: ${{ secrets.EVIDRO_ORCAMENTO_MODELO }}
+          TAREFAS_CHAVE: ${{ secrets.TAREFAS_CHAVE }}
+        run: bash fluxos.sh estado-fluxos/estado.txt
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.secrets.outputs.ok == '1'
+        with:
+          path: estado-fluxos
+          key: fluxos-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Apagar estados antigos (fica so os 5 mais novos)
+        if: always() && steps.secrets.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list --key fluxos- --sort created_at --order desc --limit 100 --json id -q '.[5:][].id' \
+            | xargs -r -n1 gh cache delete || true
